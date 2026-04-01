@@ -1,0 +1,15 @@
+{
+  "name": "耗材管家",
+  "short_name": "耗材管家",
+  "description": "家電耗材更換提醒 App",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F2ED",
+  "theme_color": "#2D6A4F",
+  "orientation": "portrait",
+  "lang": "zh-TW",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

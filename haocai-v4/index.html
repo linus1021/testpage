@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>耗材管家</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2D6A4F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="耗材管家">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#F5F2ED;--card:#FFFEF9;--border:#E2DDD5;
+  --accent:#2D6A4F;--accent-l:#E8F5EE;
+  --accent2:#D4844A;--accent2-l:#FEF3EB;
+  --danger:#C0392B;--danger-l:#FDECEA;
+  --warn:#E67E22;--warn-l:#FEF5E7;
+  --info:#1A73E8;--info-l:#E8F0FE;
+  --text:#1A1A18;--text2:#6B6860;--text3:#A09E9B;
+  --mono:'DM Mono',monospace;--sans:'Noto Sans TC',sans-serif;
+  --tab-h:60px;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);font-family:var(--sans);color:var(--text);-webkit-tap-highlight-color:transparent;}
+.app{width:100%;height:100%;max-width:430px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;position:relative;}
+.statusbar{padding:max(env(safe-area-inset-top,10px),10px) 20px 4px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;background:var(--bg);}
+.statusbar-time{font-size:13px;font-weight:500;font-family:var(--mono);}
+.header{padding:8px 20px 12px;flex-shrink:0;background:var(--bg);}
+.header-top{display:flex;justify-content:space-between;align-items:center;}
+.page-title{font-size:22px;font-weight:700;letter-spacing:-0.5px;}
+.header-btn{width:36px;height:36px;border:1px solid var(--border);background:var(--card);border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text2);}
+.header-btn svg{width:16px;height:16px;}
+.page-content{flex:1;overflow-y:auto;padding:0 16px 16px;-webkit-overflow-scrolling:touch;}
+.bottom-nav{height:calc(var(--tab-h) + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:var(--card);border-top:1px solid var(--border);display:flex;flex-shrink:0;}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;color:var(--text3);transition:color .15s;position:relative;}
+.nav-item.active{color:var(--accent);}
+.nav-item svg{width:20px;height:20px;}
+.nav-label{font-size:10px;}
+.badge-dot{position:absolute;top:8px;right:calc(50% - 14px);width:7px;height:7px;background:var(--danger);border-radius:50%;border:1.5px solid var(--card);}
+.page{display:none;}
+.page.active{display:block;}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;}
+.stat-lbl{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;}
+.stat-val{font-size:22px;font-weight:700;font-family:var(--mono);}
+.c-ok{color:var(--accent);}.c-warn{color:var(--warn);}.c-danger{color:var(--danger);}
+.sec-title{font-size:11px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 8px;}
+.dev-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:8px;animation:fadeIn .25s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.dev-card.s-danger{border-left:3px solid var(--danger);}
+.dev-card.s-warn{border-left:3px solid var(--warn);}
+.dev-card.s-ok{border-left:3px solid var(--accent);}
+.dev-row1{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.dev-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.dev-name{font-size:14px;font-weight:500;margin-bottom:1px;}
+.dev-sub{font-size:11px;color:var(--text2);}
+.dev-badge{margin-left:auto;font-size:10px;font-weight:500;border-radius:6px;padding:2px 8px;font-family:var(--mono);white-space:nowrap;flex-shrink:0;}
+.bk-ok{background:var(--accent-l);color:var(--accent);}
+.bk-warn{background:var(--warn-l);color:var(--warn);}
+.bk-danger{background:var(--danger-l);color:var(--danger);}
+.prog-meta{display:flex;justify-content:space-between;margin-bottom:4px;}
+.prog-lbl{font-size:11px;color:var(--text2);}
+.prog-pct{font-size:11px;font-family:var(--mono);font-weight:500;}
+.prog-bar{height:5px;background:var(--border);border-radius:3px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:3px;transition:width .4s ease;}
+.fok{background:var(--accent);}.fwarn{background:var(--warn);}.fdanger{background:var(--danger);}
+.dev-actions{display:flex;gap:5px;margin-top:9px;border-top:1px solid var(--border);padding-top:9px;}
+.act-btn{flex:1;padding:6px 0;border:1px solid var(--border);border-radius:8px;background:none;font-size:11px;font-family:var(--sans);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:3px;}
+.act-btn.buy{border-color:var(--accent2);color:var(--accent2);}
+.act-btn.reset{border-color:var(--accent);color:var(--accent);}
+.act-btn.guide{border-color:var(--info);color:var(--info);}
+.act-btn svg{width:11px;height:11px;}
+.empty{text-align:center;padding:40px 20px;color:var(--text2);border:1.5px dashed var(--border);border-radius:14px;}
+.empty-icon{font-size:36px;margin-bottom:10px;}
+.empty-txt{font-size:14px;}.empty-sub{font-size:12px;color:var(--text3);margin-top:4px;}
+
+/* GUIDE */
+.search-wrap{position:relative;margin-bottom:14px;}
+.search-inp{width:100%;padding:9px 12px 9px 36px;border:1px solid var(--border);border-radius:10px;font-size:13px;font-family:var(--sans);background:var(--card);color:var(--text);outline:none;}
+.search-inp:focus{border-color:var(--accent);}
+.search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text3);}
+.guide-tabs{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;scrollbar-width:none;}
+.guide-tabs::-webkit-scrollbar{display:none;}
+.gtab{padding:5px 14px;border:1px solid var(--border);border-radius:20px;font-size:12px;white-space:nowrap;cursor:pointer;background:none;color:var(--text2);font-family:var(--sans);}
+.gtab.active{background:var(--accent);border-color:var(--accent);color:white;}
+.guide-card{background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:10px;overflow:hidden;}
+.guide-header{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;}
+.guide-icon{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;}
+.guide-title{flex:1;}
+.guide-name{font-size:13px;font-weight:500;}
+.guide-sub{font-size:11px;color:var(--text2);margin-top:1px;}
+.guide-expand{color:var(--text3);transition:transform .2s;flex-shrink:0;}
+.guide-expand.open{transform:rotate(180deg);}
+.guide-body{display:none;border-top:1px solid var(--border);padding:12px 14px;}
+.guide-body.open{display:block;}
+.guide-resources{display:flex;flex-direction:column;gap:7px;}
+.res-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;text-decoration:none;color:var(--text);}
+.res-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:15px;}
+.res-video{background:#FDECEA;}.res-pdf{background:#FEF3EB;}.res-web{background:#E8F0FE;}
+.res-info{flex:1;min-width:0;}
+.res-title{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.res-meta{font-size:10px;color:var(--text3);margin-top:1px;}
+.res-tag{font-size:10px;padding:2px 7px;border-radius:5px;font-family:var(--mono);white-space:nowrap;}
+.tag-video{background:#FDECEA;color:var(--danger);}.tag-pdf{background:var(--accent2-l);color:var(--accent2);}.tag-web{background:var(--info-l);color:var(--info);}
+.guide-note{font-size:12px;color:var(--text2);background:var(--bg);border-radius:8px;padding:9px 12px;margin-top:10px;line-height:1.6;}
+.user-guide-btn{display:flex;align-items:center;gap:8px;padding:11px 14px;border:1.5px dashed var(--border);border-radius:10px;background:none;font-size:12px;color:var(--text2);cursor:pointer;width:100%;font-family:var(--sans);margin-top:6px;}
+
+/* NOTIFY */
+.notif-card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:10px;}
+.notif-row{display:flex;align-items:center;padding:13px 16px;gap:12px;border-bottom:1px solid var(--border);}
+.notif-row:last-child{border-bottom:none;}
+.notif-icon{font-size:18px;width:32px;text-align:center;}
+.notif-info{flex:1;}
+.notif-name{font-size:13px;font-weight:500;}
+.notif-desc{font-size:11px;color:var(--text2);margin-top:1px;}
+.toggle{width:40px;height:22px;border-radius:11px;background:var(--border);position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;}
+.toggle.on{background:var(--accent);}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:white;transition:left .2s;}
+.toggle.on::after{left:21px;}
+.days-row{display:flex;align-items:center;padding:13px 16px;gap:10px;border-bottom:1px solid var(--border);}
+.days-lbl{font-size:13px;flex:1;}
+.days-select{padding:5px 10px;border:1px solid var(--border);border-radius:7px;font-size:12px;font-family:var(--sans);background:var(--bg);color:var(--text);}
+
+/* HISTORY */
+.hist-filter{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;}
+.hist-filter::-webkit-scrollbar{display:none;}
+.filt-btn{padding:5px 12px;border:1px solid var(--border);border-radius:20px;font-size:12px;white-space:nowrap;cursor:pointer;background:none;color:var(--text2);font-family:var(--sans);}
+.filt-btn.active{background:var(--accent);border-color:var(--accent);color:white;}
+.hist-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:8px;display:flex;gap:12px;align-items:flex-start;}
+.hist-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+.hist-dot.replaced{background:var(--accent);}.hist-dot.cleaned{background:#3498DB;}.hist-dot.bought{background:var(--accent2);}
+.hist-info{flex:1;}.hist-title{font-size:13px;font-weight:500;}.hist-sub{font-size:11px;color:var(--text2);margin-top:2px;}
+.hist-date{font-size:11px;font-family:var(--mono);color:var(--text3);}
+.hist-type{font-size:10px;padding:2px 8px;border-radius:5px;font-family:var(--mono);}
+.type-replaced{background:var(--accent-l);color:var(--accent);}.type-cleaned{background:#EBF5FB;color:#2980B9;}.type-bought{background:var(--accent2-l);color:var(--accent2);}
+
+/* MODAL */
+.modal-ov{display:none;position:fixed;inset:0;z-index:200;background:rgba(20,20,18,.55);align-items:flex-end;justify-content:center;}
+.modal-ov.open{display:flex;}
+.modal{background:var(--card);border-radius:20px 20px 0 0;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));width:100%;max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.modal-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 16px;}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:14px;}
+.form-group{margin-bottom:12px;}
+.form-lbl{font-size:12px;color:var(--text2);margin-bottom:5px;display:flex;align-items:center;gap:6px;}
+.form-sel,.form-inp{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:9px;font-size:16px;font-family:var(--sans);background:var(--bg);color:var(--text);outline:none;-webkit-appearance:none;}
+.form-sel:focus,.form-inp:focus{border-color:var(--accent);}
+.form-sel:disabled{opacity:.35;}
+.count-badge{font-size:10px;padding:1px 7px;border-radius:10px;background:var(--info-l);color:var(--info);font-family:var(--mono);}
+
+/* STEP BAR in modal */
+.step-bar{display:flex;border-radius:8px;overflow:hidden;border:0.5px solid var(--border);margin-bottom:16px;}
+.step{flex:1;padding:7px 4px;text-align:center;font-size:10px;color:var(--text3);background:var(--bg);border-right:0.5px solid var(--border);transition:all .2s;}
+.step:last-child{border-right:none;}
+.step.done{background:var(--accent-l);color:var(--accent);}
+.step.active{background:var(--card);color:var(--text);font-weight:500;}
+.step-num{display:block;font-size:14px;font-weight:500;margin-bottom:1px;}
+
+/* CONSUMABLE LIST in modal */
+.consm-list{display:flex;flex-direction:column;gap:7px;margin-top:4px;}
+.consm-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:0.5px solid var(--border);border-radius:9px;cursor:pointer;transition:border-color .15s;}
+.consm-row:hover{border-color:var(--accent);}
+.consm-row.sel{border-color:var(--accent);background:var(--accent-l);}
+.consm-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.cd-replace{background:var(--accent);}.cd-clean{background:var(--info);}.cd-check{background:var(--warn);}
+.consm-info{flex:1;}
+.consm-nm{font-size:13px;font-weight:500;}
+.consm-cy{font-size:11px;color:var(--text2);margin-top:1px;}
+.consm-tag{font-size:10px;padding:2px 7px;border-radius:4px;font-family:var(--mono);white-space:nowrap;}
+.ct-replace{background:var(--accent-l);color:var(--accent);}
+.ct-clean{background:var(--info-l);color:var(--info);}
+.ct-check{background:var(--warn-l);color:var(--warn);}
+
+/* NOT FOUND BOX */
+.not-found-box{border:1.5px dashed var(--border);border-radius:9px;padding:14px;margin-top:8px;}
+.not-found-title{font-size:12px;font-weight:500;color:var(--text2);margin-bottom:10px;}
+.manual-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.manual-opt{border:0.5px solid var(--border);border-radius:8px;padding:8px 10px;cursor:pointer;}
+.manual-opt.sel{border-color:var(--accent);background:var(--accent-l);}
+.mo-name{font-size:12px;font-weight:500;}
+.mo-cycle{font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:2px;}
+.manual-opt.sel .mo-cycle{color:var(--accent);}
+
+.modal-btns{display:flex;gap:8px;margin-top:14px;}
+.btn-cancel{flex:1;padding:13px;border:1px solid var(--border);border-radius:10px;background:none;font-size:15px;font-family:var(--sans);color:var(--text2);cursor:pointer;}
+.btn-save{flex:2;padding:13px;border:none;border-radius:10px;background:var(--accent);color:white;font-size:15px;font-family:var(--sans);font-weight:500;cursor:pointer;opacity:.4;transition:opacity .15s;}
+.btn-save.ready{opacity:1;}
+.buy-links{display:flex;flex-direction:column;gap:7px;margin-top:8px;}
+.buy-link{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border:1px solid var(--border);border-radius:10px;text-decoration:none;color:var(--text);font-size:13px;}
+.buy-lnm{font-weight:500;}.buy-ltag{font-size:10px;color:var(--text3);}
+.type-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:6px;}
+.type-opt{border:0.5px solid var(--border);border-radius:8px;padding:8px 6px;cursor:pointer;text-align:center;font-size:11px;}
+.type-opt.sel{border-color:var(--info);background:var(--info-l);color:var(--info);}
+.type-opt-icon{font-size:18px;margin-bottom:3px;}
+.url-preview{background:var(--bg);border:0.5px solid var(--border);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--text2);margin-top:6px;word-break:break-all;display:none;}
+.bwt-note{font-size:11px;color:var(--text3);background:var(--bg);border-radius:8px;padding:8px 12px;margin-top:8px;line-height:1.6;}
+.custom-cycle-wrap{display:none;margin-top:8px;padding:10px 12px;background:var(--bg);border-radius:9px;border:0.5px solid var(--border);}
+.custom-cycle-wrap.show{display:block;}
+.cycle-row{display:flex;gap:8px;align-items:center;}
+.cycle-inp{width:70px;padding:8px 10px;border:0.5px solid var(--border);border-radius:8px;font-size:16px;font-family:var(--mono);background:var(--card);color:var(--text);text-align:center;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="statusbar">
+    <span class="statusbar-time" id="clockTime">9:41</span>
+    <div style="display:flex;gap:5px;align-items:center;">
+      <svg viewBox="0 0 20 10" width="20" height="10" fill="var(--text)"><rect x="0" y="2" width="3" height="8" rx="1" opacity=".3"/><rect x="4" y="1" width="3" height="9" rx="1" opacity=".5"/><rect x="8" y="0" width="3" height="10" rx="1" opacity=".7"/><rect x="12" y="0" width="3" height="10" rx="1"/><rect x="17" y="1" width="3" height="8" rx="1" opacity=".4"/></svg>
+      <svg viewBox="0 0 20 12" width="20" height="12" fill="none"><rect x="0" y="3" width="17" height="9" rx="2" stroke="var(--text)" stroke-width="1.2"/><rect x="1" y="4" width="11" height="7" rx="1" fill="var(--accent)"/><rect x="17.5" y="5" width="2" height="4" rx="1" fill="var(--text)" opacity=".4"/></svg>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <div id="pg-home" class="page active">
+    <div class="header">
+      <div class="header-top">
+        <div class="page-title">耗材管家</div>
+        <button class="header-btn" onclick="openAddModal()">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="8" y1="2" x2="8" y2="14"/><line x1="2" y1="8" x2="14" y2="8"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="page-content">
+      <div class="stat-row">
+        <div class="stat-card"><div class="stat-lbl">追蹤中</div><div class="stat-val c-ok" id="totalCount">0</div></div>
+        <div class="stat-card"><div class="stat-lbl">即將到期</div><div class="stat-val c-warn" id="warnCount">0</div></div>
+        <div class="stat-card"><div class="stat-lbl">需更換</div><div class="stat-val c-danger" id="dangerCount">0</div></div>
+      </div>
+      <div class="sec-title">需要處理</div>
+      <div id="urgentList"></div>
+      <div class="sec-title">狀態良好</div>
+      <div id="okList"></div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div id="pg-history" class="page">
+    <div class="header"><div class="header-top"><div class="page-title">更換紀錄</div></div></div>
+    <div class="page-content">
+      <div class="hist-filter">
+        <button class="filt-btn active" onclick="filterHist('all',this)">全部</button>
+        <button class="filt-btn" onclick="filterHist('replaced',this)">更換</button>
+        <button class="filt-btn" onclick="filterHist('cleaned',this)">清洗</button>
+        <button class="filt-btn" onclick="filterHist('bought',this)">購買</button>
+      </div>
+      <div id="histList"></div>
+    </div>
+  </div>
+
+  <!-- GUIDE -->
+  <div id="pg-guide" class="page">
+    <div class="header"><div class="header-top"><div class="page-title">安裝教學</div></div></div>
+    <div class="page-content">
+      <div class="search-wrap">
+        <svg class="search-icon" width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+        <input class="search-inp" type="text" placeholder="搜尋家電或耗材..." id="guideSearch" oninput="renderGuide()">
+      </div>
+      <div class="guide-tabs" id="guideTabs"></div>
+      <div id="guideList"></div>
+    </div>
+  </div>
+
+  <!-- NOTIFY -->
+  <div id="pg-notify" class="page">
+    <div class="header"><div class="header-top"><div class="page-title">提醒設定</div></div></div>
+    <div class="page-content">
+      <div class="sec-title">通知方式</div>
+      <div class="notif-card">
+        <div class="notif-row"><div class="notif-icon">🔔</div><div class="notif-info"><div class="notif-name">推播通知</div><div class="notif-desc">到期前推送手機通知</div></div><div class="toggle on" id="tog-push" onclick="toggleNotif('push')"></div></div>
+        <div class="notif-row"><div class="notif-icon">📧</div><div class="notif-info"><div class="notif-name">電子郵件</div><div class="notif-desc">寄送更換提醒信件</div></div><div class="toggle" id="tog-email" onclick="toggleNotif('email')"></div></div>
+        <div class="notif-row" style="border-bottom:none;"><div class="notif-icon">📱</div><div class="notif-info"><div class="notif-name">首頁小工具</div><div class="notif-desc">在桌面顯示耗材狀態</div></div><div class="toggle on" id="tog-widget" onclick="toggleNotif('widget')"></div></div>
+      </div>
+      <div class="sec-title">提醒時間</div>
+      <div class="notif-card">
+        <div class="days-row"><div class="days-lbl">提前幾天提醒</div><select class="days-select" id="advanceDays"><option value="3">3 天前</option><option value="7" selected>7 天前</option><option value="14">14 天前</option><option value="30">30 天前</option></select></div>
+        <div class="days-row" style="border-bottom:none;"><div class="days-lbl">每日提醒時間</div><input type="time" class="days-select" id="notifTime" value="09:00"></div>
+      </div>
+      <div class="sec-title">各家電個別設定</div>
+      <div class="notif-card" id="deviceNotifList"></div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <div class="nav-item active" onclick="switchPage('home',this)" id="nav-home">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9L10 3l7 6v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9z"/><path d="M7 20V12h6v8"/></svg>
+      <span class="nav-label">首頁</span>
+    </div>
+    <div class="nav-item" onclick="switchPage('history',this)" id="nav-history">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="8"/><path d="M10 6v4l3 3"/></svg>
+      <span class="nav-label">紀錄</span>
+    </div>
+    <div class="nav-item" onclick="switchPage('guide',this)" id="nav-guide">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="14" height="16" rx="2"/><path d="M7 7h6M7 11h6M7 15h4"/></svg>
+      <span class="nav-label">教學</span>
+    </div>
+    <div class="nav-item" onclick="switchPage('notify',this)" id="nav-notify">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2a6 6 0 016 6v3l1.5 2.5H2.5L4 11V8a6 6 0 016-6z"/><path d="M8 17a2 2 0 004 0"/></svg>
+      <span class="nav-label">提醒</span>
+    </div>
+  </div>
+</div>
+
+<!-- ADD MODAL -->
+<div class="modal-ov" id="addModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">新增家電耗材</div>
+
+    <!-- Step bar -->
+    <div class="step-bar">
+      <div class="step active" id="ms1"><span class="step-num">1</span>類型</div>
+      <div class="step" id="ms2"><span class="step-num">2</span>品牌</div>
+      <div class="step" id="ms3"><span class="step-num">3</span>型號</div>
+      <div class="step" id="ms4"><span class="step-num">4</span>耗材</div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-lbl">家電類型</label>
+      <select class="form-sel" id="mType" onchange="mOnType()">
+        <option value="">請選擇...</option>
+        <option value="water_purifier">💧 淨水器</option>
+        <option value="air_purifier">🌀 空氣清淨機</option>
+        <option value="dehumidifier">🌡️ 除濕機</option>
+        <option value="washing_machine">🫧 洗衣機</option>
+        <option value="ac">❄️ 冷氣</option>
+        <option value="range_hood">🍳 抽油煙機</option>
+        <option value="refrigerator">🧊 冰箱</option>
+        <option value="water_heater">🚿 熱水器</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-lbl">品牌 <span id="mBrandCount"></span></label>
+      <select class="form-sel" id="mBrand" onchange="mOnBrand()" disabled>
+        <option value="">請先選擇家電類型</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-lbl">型號 <span id="mModelCount"></span></label>
+      <select class="form-sel" id="mModel" onchange="mOnModel()" disabled>
+        <option value="">請先選擇品牌</option>
+      </select>
+    </div>
+
+    <!-- consumable result -->
+    <div id="mConsumableArea"></div>
+
+    <!-- manual fallback -->
+    <div id="mManualArea"></div>
+
+    <!-- custom cycle -->
+    <div class="custom-cycle-wrap" id="customCycleWrap">
+      <label class="form-lbl" style="margin-bottom:6px;">自訂更換週期</label>
+      <div class="cycle-row">
+        <input class="cycle-inp" type="number" id="mCustomDays" min="1" value="90">
+        <select class="form-sel" id="mCustomUnit" style="flex:1;">
+          <option value="day">天</option>
+          <option value="month">個月</option>
+          <option value="year">年</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-top:12px;">
+      <label class="form-lbl">開始使用日期</label>
+      <input class="form-inp" type="date" id="mStartDate">
+    </div>
+
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal('addModal')">取消</button>
+      <button class="btn-save" id="mSaveBtn" onclick="mSave()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- BUY MODAL -->
+<div class="modal-ov" id="buyModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="buyTitle">購買耗材</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:10px;" id="buySub"></div>
+    <div class="buy-links" id="buyLinks"></div>
+    <div class="modal-btns"><button class="btn-cancel" style="flex:1" onclick="closeModal('buyModal')">關閉</button></div>
+  </div>
+</div>
+
+<!-- ADD GUIDE MODAL -->
+<div class="modal-ov" id="addGuideModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">新增自訂教學連結</div>
+    <div class="form-group"><label class="form-lbl">選擇家電</label><select class="form-sel" id="ugDevice"></select></div>
+    <div class="form-group"><label class="form-lbl">連結標題</label><input class="form-inp" type="text" id="ugTitle" placeholder="例：PP棉濾芯更換教學"></div>
+    <div class="form-group"><label class="form-lbl">資源類型</label>
+      <div class="type-grid">
+        <div class="type-opt sel" data-type="video" onclick="selectResType(this)"><div class="type-opt-icon">🎬</div>影片</div>
+        <div class="type-opt" data-type="pdf" onclick="selectResType(this)"><div class="type-opt-icon">📄</div>說明書</div>
+        <div class="type-opt" data-type="web" onclick="selectResType(this)"><div class="type-opt-icon">🌐</div>網頁</div>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-lbl">連結 URL</label><input class="form-inp" type="url" id="ugUrl" placeholder="https://" oninput="previewUrl()"><div class="url-preview" id="urlPreview"></div></div>
+    <div class="form-group"><label class="form-lbl">備註（選填）</label><input class="form-inp" type="text" id="ugNote" placeholder="例：官方中文教學、5分鐘"></div>
+    <div class="modal-btns"><button class="btn-cancel" onclick="closeModal('addGuideModal')">取消</button><button class="btn-save ready" onclick="saveUserGuide()">儲存</button></div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────
+const APPLIANCES={
+  water_purifier:{name:'淨水器',icon:'💧',bg:'#E8F4FD'},
+  air_purifier:{name:'空氣清淨機',icon:'🌀',bg:'#EEF5FF'},
+  dehumidifier:{name:'除濕機',icon:'🌡️',bg:'#FFF3E0'},
+  washing_machine:{name:'洗衣機',icon:'🫧',bg:'#F3E5F5'},
+  ac:{name:'冷氣',icon:'❄️',bg:'#E0F7FA'},
+  range_hood:{name:'抽油煙機',icon:'🍳',bg:'#FCE4EC'},
+  refrigerator:{name:'冰箱',icon:'🧊',bg:'#E3F2FD'},
+  water_heater:{name:'熱水器',icon:'🚿',bg:'#FFF8E1'},
+};
+
+const DB={
+  water_purifier:{
+    '3M':{
+      'S004':[{name:'PP棉濾芯',days:180,action:'更換'},{name:'活性碳濾芯',days:180,action:'更換'},{name:'RO逆滲透膜',days:730,action:'更換'},{name:'後置椰殼活性碳',days:365,action:'更換'}],
+      'S003':[{name:'PP棉濾芯',days:180,action:'更換'},{name:'活性碳+軟水濾芯',days:180,action:'更換'}],
+      'S301':[{name:'PP棉濾芯',days:90,action:'更換'},{name:'活性碳濾芯',days:180,action:'更換'},{name:'RO膜',days:730,action:'更換'}],
+    },
+    'BWT 德國倍世':{
+      'SLIM 3（三道式）':[{name:'SLIM-RS 軟水樹脂濾芯（第一道）',days:120,action:'更換'},{name:'SLIM-C 高效活性碳濾芯（第二道）',days:270,action:'更換'},{name:'SLIM-UF 醫療級中空絲膜（第三道）',days:270,action:'更換'}],
+      'SLIM 4（四道式）':[{name:'SLIM-RS 軟水樹脂濾芯（第一道）',days:120,action:'更換'},{name:'SLIM-C 高效活性碳濾芯（第二道）',days:270,action:'更換'},{name:'SLIM-UF 醫療級中空絲膜（第三道）',days:270,action:'更換'},{name:'SLIM-M 鎂離子礦化濾芯（第四道）',days:365,action:'更換'}],
+      'SLIM RO DF P（RO逆滲透）':[{name:'前置複合濾芯',days:180,action:'更換'},{name:'RO逆滲透膜',days:730,action:'更換'},{name:'後置活性碳',days:365,action:'更換'},{name:'鎂離子礦化濾芯',days:365,action:'更換'}],
+      'SLIM Shower（蓮蓬頭）':[{name:'Pure Slim 除氯濾芯',days:120,action:'更換'}],
+      '濾水壺 Magnesium+':[{name:'Mg2+ 鎂離子濾芯',days:56,action:'更換'}],
+    },
+    'SAKURA 櫻花':{
+      'P0230':[{name:'第一道PP棉',days:90,action:'更換'},{name:'第二道活性碳',days:180,action:'更換'},{name:'RO膜',days:730,action:'更換'},{name:'後置活性碳',days:365,action:'更換'}],
+      'P0580':[{name:'PP棉濾芯',days:90,action:'更換'},{name:'活性碳濾芯',days:180,action:'更換'},{name:'中空絲膜',days:365,action:'更換'}],
+      'P0670':[{name:'濾芯',days:365,action:'更換'}],
+    },
+    'Everpure 愛惠浦':{
+      'H-300':[{name:'H-300濾芯',days:365,action:'更換'}],
+      'H-104':[{name:'H-104濾芯',days:180,action:'更換'}],
+      'S-100':[{name:'S-100濾芯',days:365,action:'更換'}],
+    },
+    'Panasonic 國際牌':{
+      'TK-HB50':[{name:'濾芯',days:365,action:'更換'}],
+      'TK-AS45':[{name:'濾芯',days:365,action:'更換'}],
+      'TK-CS20':[{name:'濾芯',days:180,action:'更換'}],
+    },
+    'Brita':{
+      'Marella':[{name:'MAXTRA+濾芯',days:60,action:'更換'}],
+      'Style':[{name:'MAXTRA+濾芯',days:60,action:'更換'}],
+      'Navelia':[{name:'MAXTRA+濾芯',days:60,action:'更換'}],
+    },
+    '賀眾牌':{
+      'UR-5912JW':[{name:'PP棉',days:90,action:'更換'},{name:'活性碳',days:180,action:'更換'},{name:'RO膜',days:730,action:'更換'},{name:'後置活性碳',days:365,action:'更換'}],
+      'UR-5411JW':[{name:'PP棉',days:90,action:'更換'},{name:'RO膜',days:730,action:'更換'},{name:'後置濾芯',days:365,action:'更換'}],
+      'UR-3602AW':[{name:'RO膜+濾芯組',days:365,action:'更換'}],
+    },
+    'Waterdrop':{
+      'G3P800':[{name:'複合濾芯',days:365,action:'更換'},{name:'RO膜',days:730,action:'更換'},{name:'後置碳棒',days:365,action:'更換'}],
+    },
+    'Coway':{
+      'P-250N':[{name:'沉積物濾網',days:90,action:'更換'},{name:'活性碳濾網',days:180,action:'更換'},{name:'RO膜',days:730,action:'更換'}],
+    },
+  },
+  air_purifier:{
+    'Coway':{'AP-1512HH':[{name:'前置濾網',days:30,action:'清洗'},{name:'HEPA濾網',days:180,action:'更換'},{name:'活性碳濾網',days:90,action:'更換'}],'AP-1515G':[{name:'前置濾網',days:30,action:'清洗'},{name:'HEPA+活性碳複合濾網',days:365,action:'更換'}],'AP-1924A':[{name:'前置濾網',days:30,action:'清洗'},{name:'Max2複合濾網',days:365,action:'更換'}],'AP-0823E':[{name:'前置濾網',days:30,action:'清洗'},{name:'HEPA+活性碳',days:180,action:'更換'}]},
+    'Honeywell':{'HPA-100APTW':[{name:'前置濾網',days:30,action:'清洗'},{name:'HEPA濾網',days:365,action:'更換'},{name:'活性碳濾網',days:90,action:'更換'}],'HPA720WTWV1':[{name:'前置濾網',days:30,action:'清洗'},{name:'HEPA濾網',days:365,action:'更換'}],'X1000':[{name:'前置濾網',days:30,action:'清洗'},{name:'HEPA濾網',days:365,action:'更換'}]},
+    'Philips 飛利浦':{'AC3033':[{name:'NanoProtect S3 HEPA',days:365,action:'更換'},{name:'活性碳濾網',days:180,action:'更換'}],'AC2936':[{name:'NanoProtect S3 HEPA',days:365,action:'更換'}]},
+    'LG 樂金':{'AS601HWG0':[{name:'前置濾網',days:30,action:'清洗'},{name:'HEPA濾網',days:365,action:'更換'}],'AS101DWT0':[{name:'前置濾網',days:30,action:'清洗'},{name:'HEPA+除臭複合',days:365,action:'更換'}]},
+    'Dyson':{'HP09':[{name:'HEPA+活性碳複合濾網',days:365,action:'更換'}],'TP07':[{name:'HEPA+活性碳複合濾網',days:365,action:'更換'}],'BP02':[{name:'HEPA+活性碳複合濾網',days:365,action:'更換'}]},
+    'Sharp 夏普':{'FU-J30T':[{name:'HEPA濾網',days:180,action:'更換'},{name:'去味濾網',days:90,action:'更換'}],'FU-S40T':[{name:'HEPA濾網',days:180,action:'更換'},{name:'活性碳濾網',days:90,action:'更換'}]},
+    'Blueair':{'Blue 3210':[{name:'SmokeStop濾網',days:180,action:'更換'}],'7310i':[{name:'SmokeStop濾網',days:180,action:'更換'}],'BlueMax 3450i':[{name:'SmokeStop濾網',days:180,action:'更換'}]},
+    'Panasonic 國際牌':{'F-P90MH':[{name:'HEPA集塵濾網',days:365,action:'更換'},{name:'前置濾網',days:30,action:'清洗'}]},
+    'Electrolux 伊萊克斯':{'EP71-76':[{name:'Pure A9濾網',days:365,action:'更換'}]},
+    'CHIMEI 奇美':{'AP-03SRC1':[{name:'前置濾網',days:30,action:'清洗'},{name:'HEPA H13濾網',days:365,action:'更換'}],'AP-04SRGA':[{name:'前置濾網',days:30,action:'清洗'},{name:'HEPA濾網',days:365,action:'更換'}]},
+    'HITACHI 日立':{'UDP-G25':[{name:'HEPA濾網',days:365,action:'更換'},{name:'前置濾網',days:30,action:'清洗'}]},
+    'Xiaomi 小米':{'空氣淨化器4':[{name:'高效濾網',days:180,action:'更換'}]},
+  },
+  dehumidifier:{
+    'Panasonic 國際牌':{'F-Y32GX':[{name:'空氣濾網',days:14,action:'清洗'},{name:'水箱',days:7,action:'清洗'}],'F-YZJ90W':[{name:'空氣濾網',days:14,action:'清洗'},{name:'水箱',days:7,action:'清洗'}],'F-Y45HX':[{name:'空氣濾網',days:14,action:'清洗'},{name:'水箱',days:7,action:'清洗'}]},
+    'HITACHI 日立':{'RD-200HS':[{name:'空氣濾網',days:14,action:'清洗'},{name:'水箱',days:7,action:'清洗'}],'RD-360HH':[{name:'空氣濾網',days:14,action:'清洗'},{name:'水箱',days:7,action:'清洗'}],'RD-480HS':[{name:'空氣濾網',days:14,action:'清洗'},{name:'水箱',days:7,action:'清洗'}]},
+    'MITSUBISHI 三菱':{'MJ-EV200HM':[{name:'空氣過濾網',days:14,action:'清洗'},{name:'水箱',days:7,action:'清洗'}],'MJ-E200VX':[{name:'空氣過濾網',days:14,action:'清洗'},{name:'水箱',days:7,action:'清洗'}]},
+    'Sharp 夏普':{'DW-J16T':[{name:'空氣濾網',days:14,action:'清洗'},{name:'水箱',days:7,action:'清洗'}],'DW-J20T':[{name:'空氣濾網',days:14,action:'清洗'},{name:'水箱',days:7,action:'清洗'}]},
+    'Philips 飛利浦':{'DE5306':[{name:'空氣濾網',days:14,action:'清洗'},{name:'HEPA濾網',days:365,action:'更換'},{name:'水箱',days:7,action:'清洗'}]},
+    'only':{'OH05-Y31':[{name:'抗菌清淨濾網',days:90,action:'更換'},{name:'水箱',days:7,action:'清洗'}],'OH05-Y37':[{name:'抗菌清淨濾網',days:90,action:'更換'},{name:'水箱',days:7,action:'清洗'}]},
+    'LG 樂金':{'UD601DSFC0':[{name:'空氣濾網',days:14,action:'清洗'},{name:'水箱',days:7,action:'清洗'}]},
+  },
+  washing_machine:{
+    'Panasonic 國際牌':{'NA-V160MW':[{name:'洗衣槽',days:90,action:'清潔'},{name:'棉絮過濾袋',days:30,action:'清洗'}],'NA-V120EBS':[{name:'洗衣槽',days:90,action:'清潔'},{name:'過濾袋',days:30,action:'清洗'}],'NA-140MU':[{name:'洗衣槽',days:90,action:'清潔'},{name:'棉絮過濾袋',days:30,action:'清洗'}]},
+    'LG 樂金':{'WT-SD139HBG':[{name:'洗衣槽',days:90,action:'清潔'},{name:'濾網',days:30,action:'清洗'}],'WD-S18VBD':[{name:'洗衣槽',days:90,action:'清潔'},{name:'排水泵濾網',days:30,action:'清洗'}],'WT-VDN15HB':[{name:'洗衣槽',days:90,action:'清潔'},{name:'濾網',days:30,action:'清洗'}]},
+    'Samsung 三星':{'WA13T5360BV':[{name:'洗衣槽',days:90,action:'清潔'},{name:'濾網袋',days:30,action:'清洗'}],'WD10T634DBH':[{name:'洗衣槽',days:90,action:'清潔'},{name:'泵浦濾網',days:30,action:'清洗'}]},
+    'HITACHI 日立':{'BWDV100EJ':[{name:'洗衣槽',days:90,action:'清潔'},{name:'過濾網',days:30,action:'清洗'}],'SF150ZCV':[{name:'洗衣槽',days:90,action:'清潔'},{name:'棉絮過濾器',days:30,action:'清洗'}],'SF-170ZHV':[{name:'洗衣槽',days:90,action:'清潔'},{name:'棉絮過濾器',days:30,action:'清洗'}]},
+    'SANLUX 台灣三洋':{'ASW-V13H':[{name:'洗衣槽',days:90,action:'清潔'},{name:'棉絮過濾器',days:30,action:'清洗'}],'SW-15DV6':[{name:'洗衣槽',days:90,action:'清潔'}]},
+    'TOSHIBA 東芝':{'AW-EDUM1700MTA':[{name:'洗衣槽',days:90,action:'清潔'},{name:'過濾袋',days:30,action:'清洗'}]},
+    'Whirlpool 惠而浦':{'WM68BG':[{name:'洗衣槽',days:90,action:'清潔'},{name:'棉絮過濾袋',days:30,action:'清洗'}]},
+  },
+  ac:{
+    'HITACHI 日立':{'RAS-50NJK':[{name:'濾網',days:14,action:'清洗'},{name:'深度清洗',days:365,action:'清潔'}],'RAS-71NK':[{name:'自動清潔濾網',days:90,action:'清洗'},{name:'深度清洗',days:365,action:'清潔'}],'RAC-22NP':[{name:'濾網',days:14,action:'清洗'},{name:'深度清洗',days:365,action:'清潔'}]},
+    'Panasonic 國際牌':{'CS-LJ28BA2':[{name:'濾網',days:14,action:'清洗'},{name:'奈米水離子產生器',days:365,action:'更換'}],'CS-UX40BA2':[{name:'自動掃除濾網',days:90,action:'清洗'},{name:'深度清洗',days:365,action:'清潔'}]},
+    'SAMPO 聲寶':{'AU-JF22DC':[{name:'濾網',days:14,action:'清洗'},{name:'深度清洗',days:365,action:'清潔'}],'AU-JF28DC':[{name:'濾網',days:14,action:'清洗'},{name:'深度清洗',days:365,action:'清潔'}],'AU-JF41DC':[{name:'濾網',days:14,action:'清洗'},{name:'深度清洗',days:365,action:'清潔'}]},
+    'HERAN 禾聯':{'HS-28RAH':[{name:'濾網',days:14,action:'清洗'},{name:'深度清洗',days:365,action:'清潔'}],'HS-41RAH':[{name:'濾網',days:14,action:'清洗'},{name:'深度清洗',days:365,action:'清潔'}]},
+    'Daikin 大金':{'FTXM50NVLT':[{name:'濾網',days:14,action:'清洗'},{name:'深度清洗',days:365,action:'清潔'}],'FTXM35NVLT':[{name:'濾網',days:14,action:'清洗'},{name:'深度清洗',days:365,action:'清潔'}]},
+    'SANLUX 台灣三洋':{'SAC-V22HR3':[{name:'濾網',days:14,action:'清洗'},{name:'深度清洗',days:365,action:'清潔'}],'SAC-V28HR3':[{name:'濾網',days:14,action:'清洗'},{name:'深度清洗',days:365,action:'清潔'}]},
+    'Sharp 夏普':{'AH-23AESH':[{name:'濾網',days:14,action:'清洗'},{name:'深度清洗',days:365,action:'清潔'}],'AH-32VEH':[{name:'濾網',days:14,action:'清洗'},{name:'深度清洗',days:365,action:'清潔'}]},
+  },
+  range_hood:{
+    'SAKURA 櫻花':{'R-7680S':[{name:'油網',days:30,action:'清洗'},{name:'活性碳濾芯',days:180,action:'更換'}],'R-7660':[{name:'油網',days:30,action:'清洗'}],'DR-8693':[{name:'油網',days:30,action:'清洗'},{name:'活性碳',days:180,action:'更換'}]},
+    'Rinnai 林內':{'RH-8677':[{name:'油網',days:30,action:'清洗'},{name:'活性碳濾芯',days:180,action:'更換'}],'RH-S269':[{name:'油網',days:30,action:'清洗'}]},
+    'TECO 東元':{'XR3388XHW':[{name:'油網',days:30,action:'清洗'},{name:'活性碳濾網',days:180,action:'更換'}]},
+    'Panasonic 國際牌':{'FV-40ZH3T':[{name:'油網',days:30,action:'清洗'}]},
+    'Fujioh 富士工':{'FR-MH2290V':[{name:'油網',days:30,action:'清洗'},{name:'活性碳濾芯',days:180,action:'更換'}]},
+  },
+  refrigerator:{
+    'Panasonic 國際牌':{'NR-B501VG':[{name:'冰箱內部清潔',days:90,action:'清潔'},{name:'除臭盒',days:30,action:'更換'}],'NR-F610GT':[{name:'冰箱內部清潔',days:90,action:'清潔'},{name:'除臭盒',days:30,action:'更換'}]},
+    'HITACHI 日立':{'RG690GJ':[{name:'冰箱內部清潔',days:90,action:'清潔'},{name:'抗菌脫臭觸媒',days:730,action:'更換'}]},
+    'Samsung 三星':{'RF60A91R147':[{name:'冰箱內部清潔',days:90,action:'清潔'},{name:'除味濾網',days:180,action:'更換'}]},
+    'LG 樂金':{'GR-FL56MB':[{name:'冰箱內部清潔',days:90,action:'清潔'},{name:'除臭濾網',days:180,action:'更換'}]},
+    'SANLUX 台灣三洋':{'SR-C580DVG':[{name:'冰箱內部清潔',days:90,action:'清潔'}]},
+  },
+  water_heater:{
+    'SAKURA 櫻花':{'EH1650B':[{name:'鎂棒陽極',days:365,action:'更換'},{name:'進水濾芯',days:180,action:'更換'}],'ES1650B':[{name:'鎂棒陽極',days:365,action:'更換'},{name:'進水濾芯',days:180,action:'更換'}]},
+    'Rinnai 林內':{'REH-1655W':[{name:'進水過濾網',days:180,action:'清洗'}],'RUA-1600WF':[{name:'進水過濾網',days:180,action:'清洗'}]},
+    'TECO 東元':{'TEWH50G':[{name:'鎂棒陽極',days:365,action:'更換'},{name:'進水濾芯',days:180,action:'更換'}]},
+  },
+};
+
+const MANUAL_PRESETS={
+  water_purifier:[{name:'PP棉濾芯',days:180,action:'更換'},{name:'活性碳濾芯',days:180,action:'更換'},{name:'RO逆滲透膜',days:730,action:'更換'},{name:'後置濾芯',days:365,action:'更換'}],
+  air_purifier:[{name:'HEPA濾網',days:180,action:'更換'},{name:'前置濾網',days:30,action:'清洗'},{name:'活性碳濾網',days:90,action:'更換'}],
+  dehumidifier:[{name:'空氣濾網',days:14,action:'清洗'},{name:'水箱清洗',days:7,action:'清洗'}],
+  washing_machine:[{name:'洗衣槽清潔',days:90,action:'清潔'},{name:'棉絮過濾袋',days:30,action:'清洗'}],
+  ac:[{name:'濾網清洗',days:14,action:'清洗'},{name:'深度清洗',days:365,action:'清潔'}],
+  range_hood:[{name:'油網清洗',days:30,action:'清洗'},{name:'活性碳濾芯',days:180,action:'更換'}],
+  refrigerator:[{name:'冰箱內部清潔',days:90,action:'清潔'},{name:'除臭盒',days:30,action:'更換'}],
+  water_heater:[{name:'鎂棒陽極',days:365,action:'更換'},{name:'進水濾芯',days:180,action:'更換'}],
+};
+
+const BUY_LINKS={
+  pp:[{name:'momo 購物',url:'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=PP濾芯'},{name:'PChome 24h',url:'https://24h.pchome.com.tw/search/#/search?q=PP濾芯'},{name:'蝦皮購物',url:'https://shopee.tw/search?keyword=PP濾芯'}],
+  hepa:[{name:'momo 購物',url:'https://www.momoshop.com.tw/search/searchShop.jsp?keyword=HEPA濾網'},{name:'PChome 24h',url:'https://24h.pchome.com.tw/search/#/search?q=HEPA濾網'},{name:'蝦皮購物',url:'https://shopee.tw/search?keyword=HEPA濾網'}],
+  default:[{name:'momo 購物',url:'https://www.momoshop.com.tw/'},{name:'PChome 24h',url:'https://24h.pchome.com.tw/'},{name:'蝦皮購物',url:'https://shopee.tw/'}],
+};
+
+const BUILT_IN_GUIDES={
+  water_purifier:{resources:[{type:'video',title:'淨水器濾芯更換全流程（通用）',meta:'YouTube · 8分鐘',url:'https://www.youtube.com/results?search_query=淨水器濾芯更換教學'},{type:'pdf',title:'3M 淨水器官方說明書',meta:'3M官網',url:'https://www.3m.com.tw/3M/zh_TW/filtration-tw/'},{type:'video',title:'BWT SLIM系列濾芯更換',meta:'YouTube',url:'https://www.youtube.com/results?search_query=BWT+SLIM+濾芯更換'},{type:'web',title:'賀眾牌 RO濾芯更換教學',meta:'賀眾牌官網',url:'https://www.union-corp.com.tw/'}],note:'⚠️ 更換前請先關閉進水閥，並準備毛巾接水。建議戴手套操作，避免污染新濾芯。'},
+  air_purifier:{resources:[{type:'video',title:'HEPA濾網更換教學',meta:'YouTube · 5分鐘',url:'https://www.youtube.com/results?search_query=空氣清淨機HEPA濾網更換'},{type:'video',title:'前置濾網清洗方法',meta:'YouTube · 3分鐘',url:'https://www.youtube.com/results?search_query=空氣清淨機前置濾網清洗'},{type:'web',title:'Coway 官方維修說明',meta:'Coway台灣',url:'https://www.coway.com.tw/'}],note:'✓ 清洗前置濾網時用清水沖洗即可，切勿用清潔劑。HEPA濾網不可水洗，請直接更換。'},
+  dehumidifier:{resources:[{type:'video',title:'除濕機濾網清洗教學',meta:'YouTube · 4分鐘',url:'https://www.youtube.com/results?search_query=除濕機濾網清洗'},{type:'web',title:'除濕機保養完整指南',meta:'家電教室',url:'https://www.youtube.com/results?search_query=除濕機保養'}],note:'💧 水箱請定期用稀釋白醋清洗，可有效去除水垢與異味。'},
+  washing_machine:{resources:[{type:'video',title:'洗衣機槽洗步驟教學',meta:'YouTube · 7分鐘',url:'https://www.youtube.com/results?search_query=洗衣機槽洗教學'},{type:'video',title:'滾筒洗衣機深度清潔',meta:'YouTube · 9分鐘',url:'https://www.youtube.com/results?search_query=滾筒洗衣機清潔'}],note:'🫧 槽洗建議使用專用洗衣槽清潔劑，高溫熱水效果更佳。'},
+  ac:{resources:[{type:'video',title:'冷氣濾網清洗步驟',meta:'YouTube · 5分鐘',url:'https://www.youtube.com/results?search_query=冷氣濾網清洗'},{type:'video',title:'冷氣深度清潔教學',meta:'YouTube · 15分鐘',url:'https://www.youtube.com/results?search_query=冷氣深度清潔教學'}],note:'❄️ 濾網清洗後需完全晾乾再裝回，避免發霉。深度清洗建議每年請專業人員到府服務。'},
+  range_hood:{resources:[{type:'video',title:'抽油煙機油網清洗教學',meta:'YouTube · 8分鐘',url:'https://www.youtube.com/results?search_query=抽油煙機清洗教學'},{type:'video',title:'活性碳更換教學',meta:'YouTube · 5分鐘',url:'https://www.youtube.com/results?search_query=抽油煙機活性碳更換'}],note:'🍳 油網可用熱水加洗碗精浸泡30分鐘後清洗，也可放入洗碗機清洗。'},
+  refrigerator:{resources:[{type:'video',title:'冰箱深度清潔步驟',meta:'YouTube · 10分鐘',url:'https://www.youtube.com/results?search_query=冰箱深度清潔'}],note:'🧊 清潔冰箱前請先斷電，建議用小蘇打水擦拭。'},
+  water_heater:{resources:[{type:'video',title:'熱水器鎂棒更換教學',meta:'YouTube · 10分鐘',url:'https://www.youtube.com/results?search_query=熱水器鎂棒更換'}],note:'⚠️ 更換鎂棒前請確認已關閉電源與進水閥。建議每年請專業師傅檢查。'},
+};
+
+// ─── STATE ───────────────────────────────────────────────
+let devices=JSON.parse(localStorage.getItem('hm4_devices')||'[]');
+let history=JSON.parse(localStorage.getItem('hm4_history')||'[]');
+let notifSettings=JSON.parse(localStorage.getItem('hm4_notif')||'{"push":true,"email":false,"widget":true}');
+let userGuides=JSON.parse(localStorage.getItem('hm4_guides')||'{}');
+let histFilter='all',guideFilter='all',selectedResType='video';
+let mState={type:'',brand:'',model:'',consumables:[],selectedC:null,isManual:false};
+
+function save(){
+  localStorage.setItem('hm4_devices',JSON.stringify(devices));
+  localStorage.setItem('hm4_history',JSON.stringify(history));
+  localStorage.setItem('hm4_notif',JSON.stringify(notifSettings));
+  localStorage.setItem('hm4_guides',JSON.stringify(userGuides));
+}
+
+// ─── UTILS ───────────────────────────────────────────────
+const FMT=d=>d>=365?Math.round(d/365)+'年':d>=30?Math.round(d/30)+'個月':d+'天';
+const ACT={更換:'ct-replace',清洗:'ct-clean',清潔:'ct-check'};
+const DOT={更換:'cd-replace',清洗:'cd-clean',清潔:'cd-check'};
+function getDaysLeft(sd,cd){return cd-Math.floor((new Date()-new Date(sd))/86400000);}
+function getStatus(dl,cd){if(dl<=0)return'danger';if(dl/cd<=0.2||dl<=14)return'warn';return'ok';}
+function getPct(dl,cd){return Math.min(100,Math.max(0,Math.round(((cd-dl)/cd)*100)));}
+function fmtDate(iso){const d=new Date(iso);return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+(d.getDate()<10?'0':'')+d.getDate();}
+
+function clock(){const n=new Date();document.getElementById('clockTime').textContent=n.getHours()+':'+(n.getMinutes()<10?'0':'')+n.getMinutes();}
+clock();setInterval(clock,30000);
+
+// ─── NAV ───────────────────────────────────────────────
+function switchPage(name,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('pg-'+name).classList.add('active');
+  el.classList.add('active');
+  if(name==='history')renderHistory();
+  if(name==='notify')renderNotifyDevices();
+  if(name==='guide')renderGuide();
+}
+
+// ─── HOME RENDER ───────────────────────────────────────────────
+function renderDeviceCard(d,i){
+  const ap=APPLIANCES[d.type];
+  const cycleDays=d.customDays;
+  const dl=getDaysLeft(d.startDate,cycleDays);
+  const st=getStatus(dl,cycleDays),pct=getPct(dl,cycleDays);
+  const daysText=dl<=0?`逾期 ${Math.abs(dl)} 天`:`還剩 ${dl} 天`;
+  const badgeText=st==='danger'?'立即更換':st==='warn'?'即將到期':'狀態良好';
+  const isBuy=d.consumableAction==='更換';
+  const div=document.createElement('div');div.className=`dev-card s-${st}`;
+  div.innerHTML=`<div class="dev-row1"><div class="dev-icon" style="background:${ap.bg}">${ap.icon}</div><div style="flex:1;min-width:0"><div class="dev-name">${d.brand?d.brand+' ':''}<span style="font-weight:400">${d.model||''}</span></div><div class="dev-sub">${d.consumableName} · ${FMT(cycleDays)}${d.consumableAction}</div></div><span class="dev-badge bk-${st}">${badgeText}</span></div><div class="prog-meta"><span class="prog-lbl">${daysText}</span><span class="prog-pct">${pct}%</span></div><div class="prog-bar"><div class="prog-fill f${st}" style="width:${pct}%"></div></div><div class="dev-actions"><button class="act-btn reset" onclick="resetDevice(${i})"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M1 3v4h4M13 11V7H9"/><path d="M11.5 5A5 5 0 103 9"/></svg>已${d.consumableAction}</button><button class="act-btn guide" onclick="openGuideForDevice('${d.type}')"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="2" y="1" width="10" height="12" rx="1.5"/><path d="M5 5h4M5 8h3"/></svg>教學</button>${isBuy?`<button class="act-btn buy" onclick="openBuyModal(${i})"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="5" cy="11.5" r="1"/><circle cx="10.5" cy="11.5" r="1"/><path d="M1 1h2l1.5 7h6l1-5H4"/></svg>購買</button>`:''}<button class="act-btn" onclick="removeDevice(${i})" style="flex:0.5;color:var(--text3);"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2 3h10M5 3V2h4v1M3 3l1 9h6l1-9"/></svg></button></div>`;
+  return div;
+}
+
+function render(){
+  const ul=document.getElementById('urgentList'),ol=document.getElementById('okList');
+  ul.innerHTML='';ol.innerHTML='';
+  let total=0,warn=0,danger=0,hasU=false,hasO=false;
+  if(devices.length===0){
+    ul.innerHTML='<div class="empty"><div class="empty-icon">🏠</div><div class="empty-txt">尚未新增任何家電</div><div class="empty-sub">點選右上角「+」開始追蹤</div></div>';
+    ['totalCount','warnCount','dangerCount'].forEach(id=>document.getElementById(id).textContent='0');
+    return;
+  }
+  devices.forEach((d,i)=>{
+    const dl=getDaysLeft(d.startDate,d.customDays),st=getStatus(dl,d.customDays);
+    total++;if(st==='warn')warn++;if(st==='danger')danger++;
+    const card=renderDeviceCard(d,i);
+    if(st!=='ok'){ul.appendChild(card);hasU=true;}else{ol.appendChild(card);hasO=true;}
+  });
+  if(!hasU)ul.innerHTML='<div style="font-size:13px;color:var(--text3);padding:8px 0 4px;">目前沒有需要處理的項目 ✓</div>';
+  document.getElementById('totalCount').textContent=total;
+  document.getElementById('warnCount').textContent=warn;
+  document.getElementById('dangerCount').textContent=danger;
+  const dot=document.querySelector('#nav-history .badge-dot');if(dot)dot.remove();
+  if(warn+danger>0){const d=document.createElement('div');d.className='badge-dot';document.getElementById('nav-history').appendChild(d);}
+}
+
+// ─── MODAL ADD - STEP BAR ───────────────────────────────────────────────
+function mStepDone(n){
+  for(let i=1;i<=4;i++){
+    const el=document.getElementById('ms'+i);
+    el.className='step'+(i<n?' done':i===n?' active':'');
+  }
+}
+
+// ─── MODAL ADD - SELECTORS ───────────────────────────────────────────────
+function mOnType(){
+  const t=document.getElementById('mType').value;
+  mState={type:t,brand:'',model:'',consumables:[],selectedC:null,isManual:false};
+  document.getElementById('mConsumableArea').innerHTML='';
+  document.getElementById('mManualArea').innerHTML='';
+  document.getElementById('mBrandCount').innerHTML='';
+  document.getElementById('mModelCount').innerHTML='';
+  document.getElementById('customCycleWrap').className='custom-cycle-wrap';
+  document.getElementById('mSaveBtn').className='btn-save';
+
+  const bSel=document.getElementById('mBrand'),mSel=document.getElementById('mModel');
+  if(!t){bSel.disabled=true;bSel.innerHTML='<option>請先選擇家電類型</option>';mSel.disabled=true;mSel.innerHTML='<option>請先選擇品牌</option>';mStepDone(1);return;}
+  const brands=Object.keys(DB[t]||{});
+  bSel.innerHTML='<option value="">請選擇品牌...</option>';
+  brands.forEach(b=>{const o=document.createElement('option');o.value=b;o.textContent=b;bSel.appendChild(o);});
+  const oth=document.createElement('option');oth.value='__other__';oth.textContent='── 找不到我的品牌（手動輸入）';bSel.appendChild(oth);
+  bSel.disabled=false;
+  mSel.disabled=true;mSel.innerHTML='<option>請先選擇品牌</option>';
+  document.getElementById('mBrandCount').innerHTML=`<span class="count-badge">${brands.length} 個品牌</span>`;
+  mStepDone(2);
+}
+
+function mOnBrand(){
+  const t=mState.type,b=document.getElementById('mBrand').value;
+  mState.brand=b;mState.model='';mState.consumables=[];mState.selectedC=null;mState.isManual=false;
+  document.getElementById('mConsumableArea').innerHTML='';
+  document.getElementById('mManualArea').innerHTML='';
+  document.getElementById('mModelCount').innerHTML='';
+  document.getElementById('customCycleWrap').className='custom-cycle-wrap';
+  document.getElementById('mSaveBtn').className='btn-save';
+  const mSel=document.getElementById('mModel');
+  if(!b){mSel.disabled=true;mSel.innerHTML='<option>請先選擇品牌</option>';mStepDone(2);return;}
+  if(b==='__other__'){mSel.disabled=true;mSel.innerHTML='<option>不適用</option>';showMManualBrand();mStepDone(4);return;}
+  const models=Object.keys(DB[t][b]||{});
+  mSel.innerHTML='<option value="">請選擇型號...</option>';
+  models.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;mSel.appendChild(o);});
+  const oth=document.createElement('option');oth.value='__other__';oth.textContent='── 找不到我的型號（手動輸入）';mSel.appendChild(oth);
+  mSel.disabled=false;
+  document.getElementById('mModelCount').innerHTML=`<span class="count-badge">${models.length} 個型號</span>`;
+  mStepDone(3);
+}
+
+function mOnModel(){
+  const t=mState.type,b=mState.brand,m=document.getElementById('mModel').value;
+  mState.model=m;mState.consumables=[];mState.selectedC=null;
+  document.getElementById('mConsumableArea').innerHTML='';
+  document.getElementById('mManualArea').innerHTML='';
+  document.getElementById('customCycleWrap').className='custom-cycle-wrap';
+  document.getElementById('mSaveBtn').className='btn-save';
+  if(!m){mStepDone(3);return;}
+  if(m==='__other__'){showMManualModel(b);mStepDone(4);return;}
+  const data=DB[t][b][m];
+  mState.consumables=data;mState.isManual=false;
+  showMConsumables(data,b.includes('BWT'));
+  mStepDone(4);
+}
+
+function showMConsumables(consumables,isBWT){
+  const area=document.getElementById('mConsumableArea');
+  area.innerHTML='<div style="font-size:12px;color:var(--text2);margin-bottom:8px;">選擇要追蹤的耗材</div><div class="consm-list" id="mCList"></div>'+(isBWT?'<div class="bwt-note">⚠️ BWT 週期因水質不同而異。台北/新北適用 SLIM 系列；桃園以南水質較硬建議選 SLIM RO。以機器顯示器提示為主。</div>':'');
+  const list=document.getElementById('mCList');
+  consumables.forEach((c,i)=>{
+    const row=document.createElement('div');row.className='consm-row';
+    row.innerHTML=`<div class="c-dot consm-dot ${DOT[c.action]||'cd-replace'}"></div><div class="consm-info"><div class="consm-nm">${c.name}</div><div class="consm-cy">每 ${FMT(c.days)} 需${c.action}</div></div><span class="consm-tag ${ACT[c.action]||'ct-replace'}">${c.action}</span>`;
+    row.onclick=()=>{
+      document.querySelectorAll('.consm-row').forEach(r=>r.classList.remove('sel'));
+      row.classList.add('sel');mState.selectedC=i;
+      document.getElementById('mCustomDays').value=c.days;
+      document.getElementById('mCustomUnit').value='day';
+      document.getElementById('customCycleWrap').className='custom-cycle-wrap show';
+      document.getElementById('mSaveBtn').className='btn-save ready';
+    };
+    list.appendChild(row);
+  });
+}
+
+function showMManualBrand(){
+  document.getElementById('mManualArea').innerHTML=`<div class="not-found-box"><div class="not-found-title">手動輸入品牌與型號</div><div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"><input class="form-inp" id="manualBrand" placeholder="品牌名稱"><input class="form-inp" id="manualModel2" placeholder="型號（選填）"></div><div style="font-size:12px;color:var(--text2);margin-bottom:8px;">選擇耗材類型</div><div class="manual-grid" id="mManualOpts"></div></div>`;
+  fillMManualOpts();
+}
+function showMManualModel(brand){
+  document.getElementById('mManualArea').innerHTML=`<div class="not-found-box"><div class="not-found-title">${brand} — 輸入型號</div><input class="form-inp" id="manualModel2" placeholder="請輸入型號" style="margin-bottom:12px;"><div style="font-size:12px;color:var(--text2);margin-bottom:8px;">選擇耗材類型</div><div class="manual-grid" id="mManualOpts"></div></div>`;
+  fillMManualOpts();
+}
+function fillMManualOpts(){
+  const opts=document.getElementById('mManualOpts');if(!opts)return;
+  const presets=MANUAL_PRESETS[mState.type]||[];
+  presets.forEach((p,i)=>{
+    const d=document.createElement('div');d.className='manual-opt';
+    d.innerHTML=`<div class="mo-name">${p.name}</div><div class="mo-cycle">每 ${FMT(p.days)} ${p.action}</div>`;
+    d.onclick=()=>{
+      document.querySelectorAll('.manual-opt').forEach(el=>el.classList.remove('sel'));
+      d.classList.add('sel');mState.selectedC=i;mState.consumables=presets;mState.isManual=true;
+      document.getElementById('mCustomDays').value=p.days;
+      document.getElementById('mCustomUnit').value='day';
+      document.getElementById('customCycleWrap').className='custom-cycle-wrap show';
+      document.getElementById('mSaveBtn').className='btn-save ready';
+    };
+    opts.appendChild(d);
+  });
+}
+
+function getCustomDays(){
+  const v=parseInt(document.getElementById('mCustomDays').value)||90;
+  const u=document.getElementById('mCustomUnit').value;
+  return u==='month'?v*30:u==='year'?v*365:v;
+}
+
+function openAddModal(){
+  mState={type:'',brand:'',model:'',consumables:[],selectedC:null,isManual:false};
+  document.getElementById('mType').value='';
+  document.getElementById('mBrand').disabled=true;document.getElementById('mBrand').innerHTML='<option>請先選擇家電類型</option>';
+  document.getElementById('mModel').disabled=true;document.getElementById('mModel').innerHTML='<option>請先選擇品牌</option>';
+  document.getElementById('mConsumableArea').innerHTML='';
+  document.getElementById('mManualArea').innerHTML='';
+  document.getElementById('mBrandCount').innerHTML='';
+  document.getElementById('mModelCount').innerHTML='';
+  document.getElementById('customCycleWrap').className='custom-cycle-wrap';
+  document.getElementById('mStartDate').value=new Date().toISOString().split('T')[0];
+  document.getElementById('mSaveBtn').className='btn-save';
+  mStepDone(1);
+  document.getElementById('addModal').classList.add('open');
+}
+
+function mSave(){
+  if(mState.selectedC===null)return;
+  const c=mState.consumables[mState.selectedC];
+  const brand=mState.brand==='__other__'?(document.getElementById('manualBrand')?.value||''):mState.brand;
+  const model=mState.model==='__other__'?(document.getElementById('manualModel2')?.value||''):mState.model||document.getElementById('manualModel2')?.value||'';
+  const startDate=document.getElementById('mStartDate').value;
+  if(!startDate){alert('請選擇日期');return;}
+  const customDays=getCustomDays();
+  const ap=APPLIANCES[mState.type];
+  devices.push({type:mState.type,brand,model,consumableName:c.name,consumableAction:c.action,startDate,customDays,notifEnabled:true});
+  history.push({type:c.action==='更換'?'replaced':'cleaned',date:startDate,deviceName:(brand||ap.name)+(model?' '+model:''),consumableName:c.name,note:'初次設定'});
+  save();closeModal('addModal');render();
+}
+
+function removeDevice(i){if(!confirm('確定刪除？'))return;devices.splice(i,1);save();render();}
+function resetDevice(i){
+  const d=devices[i],ap=APPLIANCES[d.type],today=new Date().toISOString().split('T')[0];
+  devices[i].startDate=today;
+  history.push({type:d.consumableAction==='更換'?'replaced':'cleaned',date:today,deviceName:(d.brand||ap.name)+(d.model?' '+d.model:''),consumableName:d.consumableName,note:''});
+  save();render();
+}
+
+function openBuyModal(i){
+  const d=devices[i],ap=APPLIANCES[d.type];
+  document.getElementById('buyTitle').textContent='購買 '+d.consumableName;
+  document.getElementById('buySub').textContent=(d.brand||ap.name)+(d.model?' · '+d.model:'');
+  const links=BUY_LINKS.default;
+  document.getElementById('buyLinks').innerHTML=links.map(l=>`<a class="buy-link" href="${l.url}" target="_blank"><div><div class="buy-lnm">${l.name}</div><div class="buy-ltag">點擊前往</div></div><span style="color:var(--text3)">→</span></a>`).join('');
+  document.getElementById('buyModal').classList.add('open');
+}
+
+// ─── HISTORY ───────────────────────────────────────────────
+function renderHistory(){
+  const list=document.getElementById('histList');
+  const typeMap={replaced:{label:'更換',cls:'type-replaced',dot:'replaced'},cleaned:{label:'清洗',cls:'type-cleaned',dot:'cleaned'},bought:{label:'購買',cls:'type-bought',dot:'bought'}};
+  const filtered=histFilter==='all'?history:history.filter(h=>h.type===histFilter);
+  if(filtered.length===0){list.innerHTML='<div class="empty"><div class="empty-icon">📋</div><div class="empty-txt">尚無紀錄</div><div class="empty-sub">完成更換後將自動記錄</div></div>';return;}
+  list.innerHTML='';
+  [...filtered].reverse().forEach(h=>{
+    const t=typeMap[h.type]||typeMap.replaced;
+    const div=document.createElement('div');div.className='hist-item';
+    div.innerHTML=`<div class="hist-dot ${t.dot}"></div><div class="hist-info"><div class="hist-title">${h.deviceName}</div><div class="hist-sub">${h.consumableName}${h.note?' · '+h.note:''}</div></div><div style="text-align:right"><div class="hist-date">${fmtDate(h.date)}</div><span class="hist-type ${t.cls}">${t.label}</span></div>`;
+    list.appendChild(div);
+  });
+}
+function filterHist(type,el){histFilter=type;document.querySelectorAll('.filt-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');renderHistory();}
+
+// ─── GUIDE ───────────────────────────────────────────────
+function renderGuide(){
+  const search=document.getElementById('guideSearch').value.toLowerCase();
+  const tabs=document.getElementById('guideTabs'),list=document.getElementById('guideList');
+  tabs.innerHTML=`<button class="gtab ${guideFilter==='all'?'active':''}" onclick="setGuideFilter('all',this)">全部</button>`;
+  Object.keys(APPLIANCES).forEach(k=>{tabs.innerHTML+=`<button class="gtab ${guideFilter===k?'active':''}" onclick="setGuideFilter('${k}',this)">${APPLIANCES[k].icon} ${APPLIANCES[k].name}</button>`;});
+  list.innerHTML='';
+  const types=guideFilter==='all'?Object.keys(APPLIANCES):[guideFilter];
+  types.forEach(key=>{
+    const ap=APPLIANCES[key],guide=BUILT_IN_GUIDES[key];if(!guide)return;
+    const ug=userGuides[key]||[];
+    if(search&&!ap.name.toLowerCase().includes(search))return;
+    const allRes=[...guide.resources,...ug.map(u=>({...u,isUser:true}))];
+    const card=document.createElement('div');card.className='guide-card';
+    card.innerHTML=`<div class="guide-header" onclick="toggleGuideCard(this)"><div class="guide-icon" style="background:${ap.bg}">${ap.icon}</div><div class="guide-title"><div class="guide-name">${ap.name}</div><div class="guide-sub">${allRes.length} 個教學資源</div></div><svg class="guide-expand" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 6l4 4 4-4"/></svg></div><div class="guide-body"><div class="guide-resources" id="res-${key}"></div><div class="guide-note">${guide.note}</div><button class="user-guide-btn" onclick="openAddGuideModal('${key}')"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><line x1="7" y1="2" x2="7" y2="12"/><line x1="2" y1="7" x2="12" y2="7"/></svg>新增自訂教學連結</button></div>`;
+    list.appendChild(card);
+    const rc=card.querySelector(`#res-${key}`);
+    const iconMap={video:'🎬',pdf:'📄',web:'🌐'};
+    const bgMap={video:'res-video',pdf:'res-pdf',web:'res-web'};
+    const tagMap={video:'tag-video',pdf:'tag-pdf',web:'tag-web'};
+    const tagLbl={video:'影片',pdf:'說明書',web:'網頁'};
+    allRes.forEach((r,ri)=>{
+      const el=document.createElement('a');el.className='res-item';el.href=r.url;el.target='_blank';
+      el.innerHTML=`<div class="res-icon ${bgMap[r.type]||'res-web'}">${iconMap[r.type]||'🔗'}</div><div class="res-info"><div class="res-title">${r.title}</div><div class="res-meta">${r.meta||r.note||''}</div></div><span class="res-tag ${tagMap[r.type]||'tag-web'}">${tagLbl[r.type]||'連結'}</span>${r.isUser?`<button onclick="event.preventDefault();removeUserGuide('${key}',${ri-guide.resources.length})" style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:16px;padding:2px 6px;">✕</button>`:''}`;
+      rc.appendChild(el);
+    });
+  });
+  if(list.innerHTML==='')list.innerHTML='<div class="empty"><div class="empty-icon">🔍</div><div class="empty-txt">找不到相關教學</div></div>';
+}
+function toggleGuideCard(h){const b=h.nextElementSibling,i=h.querySelector('.guide-expand');b.classList.toggle('open');i.classList.toggle('open');}
+function setGuideFilter(k,el){guideFilter=k;document.querySelectorAll('.gtab').forEach(b=>b.classList.remove('active'));el.classList.add('active');renderGuide();}
+function openGuideForDevice(type){switchPage('guide',document.getElementById('nav-guide'));setTimeout(()=>{guideFilter=type;renderGuide();const c=document.querySelector('.guide-card');if(c)toggleGuideCard(c.querySelector('.guide-header'));},100);}
+function openAddGuideModal(type){
+  selectedResType='video';document.querySelectorAll('.type-opt').forEach(el=>{el.classList.remove('sel');if(el.dataset.type==='video')el.classList.add('sel');});
+  document.getElementById('ugTitle').value='';document.getElementById('ugUrl').value='';document.getElementById('ugNote').value='';document.getElementById('urlPreview').style.display='none';
+  const sel=document.getElementById('ugDevice');sel.innerHTML='';
+  Object.keys(APPLIANCES).forEach(k=>{const opt=document.createElement('option');opt.value=k;opt.textContent=APPLIANCES[k].icon+' '+APPLIANCES[k].name;if(k===type)opt.selected=true;sel.appendChild(opt);});
+  document.getElementById('addGuideModal').classList.add('open');
+}
+function selectResType(el){document.querySelectorAll('.type-opt').forEach(e=>e.classList.remove('sel'));el.classList.add('sel');selectedResType=el.dataset.type;}
+function previewUrl(){const url=document.getElementById('ugUrl').value,p=document.getElementById('urlPreview');if(url.startsWith('http')){p.style.display='block';p.textContent='🔗 '+url.substring(0,60)+(url.length>60?'...':'');}else p.style.display='none';}
+function saveUserGuide(){
+  const type=document.getElementById('ugDevice').value,title=document.getElementById('ugTitle').value.trim(),url=document.getElementById('ugUrl').value.trim(),note=document.getElementById('ugNote').value.trim();
+  if(!title){alert('請輸入連結標題');return;}if(!url||!url.startsWith('http')){alert('請輸入有效的URL');return;}
+  if(!userGuides[type])userGuides[type]=[];userGuides[type].push({type:selectedResType,title,url,note,isUser:true});
+  save();closeModal('addGuideModal');renderGuide();
+}
+function removeUserGuide(type,idx){if(!confirm('確定刪除？'))return;userGuides[type].splice(idx,1);save();renderGuide();}
+
+// ─── NOTIFY ───────────────────────────────────────────────
+function renderNotifyDevices(){
+  const list=document.getElementById('deviceNotifList');
+  if(devices.length===0){list.innerHTML='<div class="notif-row" style="border-bottom:none;"><div style="font-size:13px;color:var(--text3);text-align:center;width:100%">尚未新增家電</div></div>';return;}
+  list.innerHTML='';
+  devices.forEach((d,i)=>{
+    const ap=APPLIANCES[d.type],on=d.notifEnabled!==false;
+    const row=document.createElement('div');row.className='notif-row';
+    if(i<devices.length-1)row.style.borderBottom='1px solid var(--border)';else row.style.borderBottom='none';
+    row.innerHTML=`<div class="notif-icon">${ap.icon}</div><div class="notif-info"><div class="notif-name">${d.brand||ap.name}${d.model?' '+d.model:''}</div><div class="notif-desc">${d.consumableName}</div></div><div class="toggle ${on?'on':''}" onclick="toggleDeviceNotif(${i},this)"></div>`;
+    list.appendChild(row);
+  });
+}
+function toggleNotif(key){notifSettings[key]=!notifSettings[key];document.getElementById('tog-'+key).classList.toggle('on',notifSettings[key]);save();}
+function toggleDeviceNotif(i,el){devices[i].notifEnabled=devices[i].notifEnabled===false;el.classList.toggle('on',devices[i].notifEnabled!==false);save();}
+
+// ─── MODAL UTILS ───────────────────────────────────────────────
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-ov').forEach(el=>{el.addEventListener('click',e=>{if(e.target===el){['addModal','buyModal','addGuideModal'].forEach(id=>closeModal(id));}});});
+
+// ─── SERVICE WORKER ───────────────────────────────────────────────
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js'));
+}
+
+// ─── DEMO DATA ───────────────────────────────────────────────
+if(devices.length===0){
+  const today=new Date(),ago=n=>{const d=new Date(today);d.setDate(d.getDate()-n);return d.toISOString().split('T')[0];};
+  devices=[
+    {type:'water_purifier',brand:'BWT 德國倍世',model:'SLIM 3（三道式）',consumableName:'SLIM-RS 軟水樹脂濾芯（第一道）',consumableAction:'更換',startDate:ago(100),customDays:120,notifEnabled:true},
+    {type:'water_purifier',brand:'3M',model:'S004',consumableName:'RO逆滲透膜',consumableAction:'更換',startDate:ago(400),customDays:730,notifEnabled:true},
+    {type:'air_purifier',brand:'Coway',model:'AP-1512HH',consumableName:'HEPA濾網',consumableAction:'更換',startDate:ago(100),customDays:180,notifEnabled:true},
+    {type:'air_purifier',brand:'Coway',model:'AP-1512HH',consumableName:'前置濾網',consumableAction:'清洗',startDate:ago(20),customDays:30,notifEnabled:true},
+    {type:'washing_machine',brand:'Panasonic 國際牌',model:'NA-V160MW',consumableName:'洗衣槽',consumableAction:'清潔',startDate:ago(85),customDays:90,notifEnabled:true},
+  ];
+  history=[
+    {type:'replaced',date:ago(100),deviceName:'BWT 德國倍世 SLIM 3（三道式）',consumableName:'SLIM-RS 軟水樹脂濾芯',note:''},
+    {type:'replaced',date:ago(400),deviceName:'3M S004',consumableName:'RO逆滲透膜',note:''},
+    {type:'replaced',date:ago(100),deviceName:'Coway AP-1512HH',consumableName:'HEPA濾網',note:''},
+    {type:'cleaned',date:ago(20),deviceName:'Coway AP-1512HH',consumableName:'前置濾網',note:''},
+    {type:'replaced',date:ago(85),deviceName:'Panasonic 國際牌 NA-V160MW',consumableName:'洗衣槽',note:''},
+  ];
+  save();
+}
+
+render();
+</script>
+</body>
+</html>
